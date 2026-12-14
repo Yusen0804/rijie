@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{
-  --bg:#f6f4ef; --card:#fff; --ink:#1d1c19; --sub:#98917f; --line:#eae5da;
-  --green:#2e6b52; --green-soft:#e9f0eb; --warm:#b3603a;
+  --bg:#f5f2ea; --card:#fff; --ink:#1b1a17; --sub:#8f8879; --line:#e8e2d3;
+  --green:#2e6b52; --green-soft:#e7efe9; --deep:#22352c; --warm:#b06a3c;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html{-webkit-text-size-adjust:100%}
@@ -22,21 +22,54 @@ body{
   margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.55;
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   min-height:100vh;touch-action:manipulation;overscroll-behavior-y:none;overflow-x:hidden;
+  display:flex;flex-direction:column;align-items:center;
 }
 button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 input,textarea{font-family:inherit;font-size:17px;color:var(--ink)}
 ::placeholder{color:#c3bcab}
 
 /* ---------- header ---------- */
-header{padding:calc(22px + env(safe-area-inset-top)) 22px 6px;max-width:520px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-start}
+header{width:100%;padding:calc(22px + env(safe-area-inset-top)) 22px 6px;max-width:520px;display:flex;justify-content:space-between;align-items:flex-start}
 .hd-date{font-size:14px;color:var(--sub);letter-spacing:.6px}
 .hd-stat{font-size:13px;color:var(--sub);margin-top:2px}
 .hd-stat.ok{color:var(--green)}
+.gear{width:40px;height:40px;border-radius:50%;background:#fff;color:#a49b88;
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  box-shadow:0 1px 3px rgba(40,32,20,.07)}
+.gear:active{transform:scale(.94)}
 
 /* ---------- main ---------- */
-main{padding:6px 16px 132px;max-width:520px;margin:0 auto}
-.card{background:var(--card);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 1px 2px rgba(40,32,20,.04)}
+main{width:100%;padding:6px 16px 132px;max-width:520px;flex:1;display:flex;flex-direction:column}
+.card{background:var(--card);border-radius:22px;padding:20px;margin:13px 0;
+  box-shadow:0 1px 2px rgba(40,32,20,.05), 0 12px 26px -18px rgba(40,32,20,.35)}
 .card.soft{background:#fbf6ec;box-shadow:none;border:1px solid #f0e7d6}
+
+/* 深色主卡：一屏只有这一块深色 */
+.hero-dark{background:linear-gradient(158deg,#2a4437 0%,#1a2b23 100%);
+  border:0;box-shadow:0 2px 4px rgba(24,38,31,.18), 0 22px 40px -24px rgba(24,38,31,.7)}
+.hero-dark .kicker{color:#9db2a6}
+.hero-dark .hero-txt{color:#f8f6f0}
+.hero-dark .hero-txt.done{color:#7d9187}
+.hero-dark .mini{color:#93a69b}
+.hero-dark .muted{color:#9aada2}
+.hero-dark .line-input{color:#f8f6f0;border-bottom-color:rgba(255,255,255,.22)}
+.hero-dark .line-input:focus{border-bottom-color:rgba(255,255,255,.55)}
+.hero-dark .line-input::placeholder{color:#7f9288}
+.hero-dark .cb{border-color:rgba(255,255,255,.4);background:transparent}
+.hero-dark .cb.on{background:#f4f1e8;border-color:#f4f1e8}
+.hero-dark .cb.on::after{border-left-color:#22352c;border-bottom-color:#22352c}
+.hero-dark .btn.primary{background:#f4f1e8;border-color:#f4f1e8;color:#22352c}
+
+/* 三个抽屉 */
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 4px}
+.cell{background:#fff;border-radius:18px;padding:15px 13px 13px;text-align:left;
+  display:block;box-shadow:0 1px 2px rgba(40,32,20,.05), 0 12px 26px -18px rgba(40,32,20,.35);
+  transition:.15s}
+.cell:active{transform:scale(.97)}
+.cell b{display:block;font-size:22px;font-weight:700;letter-spacing:-.4px;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.cell span{display:block;font-size:11.5px;color:var(--sub);margin-top:3px;letter-spacing:.3px}
+.cell.hot b{color:var(--warm)}
 .kicker{font-size:12px;color:var(--sub);letter-spacing:1.5px;margin-bottom:8px}
 .muted{color:var(--sub);font-size:15px}
 .mt10{margin-top:10px}
@@ -59,6 +92,12 @@ main{padding:6px 16px 132px;max-width:520px;margin:0 auto}
 
 .line-input{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 0;outline:0;border-radius:0}
 .line-input:focus{border-bottom-color:var(--green)}
+.addrow{display:flex;align-items:flex-end;gap:10px;margin-top:12px}
+.addrow .line-input{flex:1;min-width:0}
+.addbtn{width:36px;height:36px;flex:0 0 auto;border-radius:50%;background:#f0eee7;color:#bdb6a5;
+  font-size:23px;line-height:1;display:flex;align-items:center;justify-content:center;margin-bottom:4px;transition:.15s}
+.addbtn.on{background:var(--green);color:#fff}
+.addbtn:active{transform:scale(.92)}
 
 .btn{flex:1;height:48px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:16px}
 .btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
@@ -157,6 +196,12 @@ textarea:focus{border-color:var(--green);background:#fff}
     <div class="hd-date" id="hdDate"></div>
     <div class="hd-stat" id="hdStat"></div>
   </div>
+  <button class="gear" data-act="openSet" aria-label="设置">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+      <path d="M4 7h9M19 7h1M4 17h4M14 17h6"/>
+      <circle cx="16" cy="7" r="2.4"/><circle cx="11" cy="17" r="2.4"/>
+    </svg>
+  </button>
 </header>
 
 <main id="main"></main>
@@ -274,7 +319,7 @@ function mainHTML(){
   /* 今天那件事 */
   const m = taskOf(T, true);
   if(m){
-    h += '<div class="card">'
+    h += '<div class="card hero-dark">'
       + '<div class="kicker">今天，非做不可的一件</div>'
       + '<div class="hero-row">'
       +   '<button class="cb '+(m.done?'on':'')+'" data-act="toggle" data-id="'+m.id+'"></button>'
@@ -283,7 +328,7 @@ function mainHTML(){
       + '<button class="mini" data-act="editMain" data-id="'+m.id+'">改一下</button>'
       + '</div>';
   } else {
-    h += '<div class="card">'
+    h += '<div class="card hero-dark">'
       + '<div class="kicker">今天，非做不可的一件</div>'
       + '<div class="muted" style="margin:2px 0 6px">就写一件。</div>'
       + '<input class="line-input" id="mainInput" placeholder="比如：把方案第二版发出去" enterkeyhint="done" value="'+esc(draft.main)+'">'
@@ -304,29 +349,23 @@ function mainHTML(){
   } else {
     h += '<div class="muted">想加就加，不想加也行。</div>';
   }
-  h += '<input class="line-input mt10" id="sideInput" placeholder="+ 再加一件" enterkeyhint="done" value="'+esc(draft.side)+'">';
+  h += '<div class="addrow">'
+     + '<input class="line-input" id="sideInput" placeholder="再加一件" enterkeyhint="done" value="'+esc(draft.side)+'">'
+     + '<button class="addbtn'+(draft.side.trim()?' on':'')+'" data-act="addSide" aria-label="加上">＋</button>'
+     + '</div>';
   h += '</div>';
 
-  /* 今天花了多少 */
+  /* 三个抽屉 */
   const tm = S.money.filter(x=>x.d===T);
-  if(tm.length){
-    const out = tm.filter(x=>x.kind==='out').reduce((a,b)=>a+b.amt,0);
-    const inc = tm.filter(x=>x.kind==='in').reduce((a,b)=>a+b.amt,0);
-    let line = '今天花掉 ¥'+yuan(out);
-    if(inc>0) line += ' · 进来 ¥'+yuan(inc);
-    h += '<button class="linkrow" data-act="openLedger">'+line+' ›</button>';
-  }
-
-  /* 念头 */
+  const outToday = tm.filter(x=>x.kind==='out').reduce((a,b)=>a+b.amt,0);
   const ib = inbox();
-  if(ib.length){
-    h += '<button class="linkrow" data-act="openIdeas">有 '+ib.length+' 个念头还没处理 ›</button>';
-  }
+  const d7 = []; for(let i=6;i>=0;i--) d7.push(addD(T,-i));
+  const settled7 = d7.filter(d=>S.days[d] && !S.days[d].skipped).length;
 
-  h += '<div class="foot">'
-     + '<button class="linkrow" data-act="openLedger">账本</button>'
-     + '<button class="linkrow" data-act="openStats">这七天</button>'
-     + '<button class="linkrow" data-act="openSet">设置</button>'
+  h += '<div class="cells">'
+     + '<button class="cell" data-act="openLedger"><b>¥'+yuan(outToday)+'</b><span>今日花销</span></button>'
+     + '<button class="cell'+(ib.length?' hot':'')+'" data-act="openIdeas"><b>'+ib.length+'</b><span>念头待处理</span></button>'
+     + '<button class="cell" data-act="openStats"><b>'+settled7+'/7</b><span>本周已结</span></button>'
      + '</div>';
   return h;
 }
@@ -606,6 +645,12 @@ const ACT = {
     if(!t) return;
     t.done = t.done?0:1; save(); render();
   },
+  addSide(){
+    const v = (draft.side||'').trim();
+    if(!v){ const e=$('sideInput'); if(e) e.focus(); return; }
+    S.tasks.push({ id:uid(), d:T, t:v, done:0, main:0 });
+    draft.side=''; save(); render('sideInput');
+  },
   saveMain(){
     const v = (draft.main||'').trim();
     if(!v){ return; }
@@ -793,7 +838,11 @@ document.addEventListener('click', function(e){
 });
 
 document.addEventListener('input', function(e){
-  if(e.target.id==='sideInput') draft.side = e.target.value;
+  if(e.target.id==='sideInput'){
+    draft.side = e.target.value;
+    const b = document.querySelector('.addbtn');
+    if(b) b.classList.toggle('on', !!e.target.value.trim());
+  }
   if(e.target.id==='mainInput') draft.main = e.target.value;
   if(e.target.classList.contains('cat-in')){
     const i = +e.target.dataset.i;
@@ -821,8 +870,7 @@ document.addEventListener('keydown', function(e){
   const id = e.target.id;
   if(id==='sideInput'){
     e.preventDefault();
-    const v = (e.target.value||'').trim();
-    if(v){ S.tasks.push({ id:uid(), d:T, t:v, done:0, main:0 }); draft.side=''; save(); render('sideInput'); }
+    ACT.addSide();
   } else if(id==='mainInput'){
     e.preventDefault(); ACT.saveMain();
   } else if(id==='catNew'){
