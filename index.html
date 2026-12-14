@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="日结">
+<meta name="theme-color" content="#f6f4ef">
+<title>日结</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#f6f4ef; --card:#fff; --ink:#1d1c19; --sub:#98917f; --line:#eae5da;
+  --green:#2e6b52; --green-soft:#e9f0eb; --warm:#b3603a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.55;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  min-height:100vh;touch-action:manipulation;overscroll-behavior-y:none;overflow-x:hidden;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font-family:inherit;font-size:17px;color:var(--ink)}
+::placeholder{color:#c3bcab}
+
+/* ---------- header ---------- */
+header{padding:calc(22px + env(safe-area-inset-top)) 22px 6px;max-width:520px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-start}
+.hd-date{font-size:14px;color:var(--sub);letter-spacing:.6px}
+.hd-stat{font-size:13px;color:var(--sub);margin-top:2px}
+.hd-stat.ok{color:var(--green)}
+
+/* ---------- main ---------- */
+main{padding:6px 16px 132px;max-width:520px;margin:0 auto}
+.card{background:var(--card);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 1px 2px rgba(40,32,20,.04)}
+.card.soft{background:#fbf6ec;box-shadow:none;border:1px solid #f0e7d6}
+.kicker{font-size:12px;color:var(--sub);letter-spacing:1.5px;margin-bottom:8px}
+.muted{color:var(--sub);font-size:15px}
+.mt10{margin-top:10px}
+
+.hero-row{display:flex;align-items:flex-start;gap:14px;margin-top:2px}
+.hero-txt{font-size:25px;font-weight:650;line-height:1.4;letter-spacing:.2px;flex:1;word-break:break-word}
+.hero-txt.done{color:#b4ac9a;text-decoration:line-through;text-decoration-thickness:1.5px}
+.mini{font-size:13px;color:var(--sub);margin-top:14px;padding:2px 0}
+
+.cb{width:28px;height:28px;flex:0 0 auto;border-radius:50%;border:1.6px solid #d9d3c4;background:#fff;position:relative;margin-top:4px;transition:.16s}
+.cb.sm{width:22px;height:22px;margin-top:3px}
+.cb.on{background:var(--green);border-color:var(--green)}
+.cb.on::after{content:"";position:absolute;left:50%;top:48%;width:11px;height:6px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translate(-50%,-60%) rotate(-45deg)}
+.cb.sm.on::after{width:9px;height:5px}
+
+.row{display:flex;align-items:flex-start;gap:12px;padding:7px 0}
+.row-txt{flex:1;font-size:16.5px;word-break:break-word;padding-top:1px}
+.row-txt.done{color:#b4ac9a;text-decoration:line-through}
+.x{color:#cfc8b7;font-size:22px;line-height:1;padding:0 2px;margin-top:1px}
+
+.line-input{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 0;outline:0;border-radius:0}
+.line-input:focus{border-bottom-color:var(--green)}
+
+.btn{flex:1;height:48px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:16px}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.btn.ghost{background:transparent;border-color:#e0dacb;color:var(--sub)}
+.row2{display:flex;gap:10px;margin-top:14px}
+
+.linkrow{display:block;width:100%;text-align:left;font-size:15px;color:var(--green);padding:10px 2px}
+.linkrow:active{opacity:.6}
+.foot{display:flex;gap:18px;padding:14px 4px 0;border-top:1px solid var(--line);margin-top:22px}
+.foot .linkrow{width:auto;padding:0;color:var(--sub);font-size:14px}
+
+/* ---------- bottom bar ---------- */
+.bar{
+  position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;max-width:520px;margin:0 auto;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,var(--bg) 72%,rgba(246,244,239,0));z-index:30;
+}
+.bar button{flex:1;height:50px;border-radius:15px;background:#fff;border:1px solid var(--line);font-size:15.5px}
+.bar button.primary{flex:1.35;background:var(--green);color:#fff;border-color:var(--green);font-weight:600}
+.bar button:active{transform:scale(.985)}
+
+/* ---------- sheet ---------- */
+.mask{position:fixed;inset:0;background:rgba(38,32,22,.34);opacity:0;pointer-events:none;transition:.22s;z-index:40}
+.mask.on{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:#fff;
+  border-radius:22px 22px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));
+  transform:translateY(112%);transition:transform .28s cubic-bezier(.22,.9,.28,1);z-index:50;
+  max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+}
+.sheet.on{transform:translateY(0)}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.sheet-title{font-size:19px;font-weight:650}
+.sheet-foot{display:flex;gap:10px;margin-top:24px}
+.step{margin-bottom:22px}
+.q{font-size:16.5px;font-weight:600;margin-bottom:10px}
+.tip{font-size:13px;color:var(--sub);margin-top:8px}
+textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;outline:0;resize:none;background:#fcfbf8;line-height:1.6}
+textarea:focus{border-color:var(--green);background:#fff}
+.seg{display:flex;gap:8px;margin-bottom:4px}
+.seg button,.seg3 button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15.5px}
+.seg button.on,.seg3 button.on{background:var(--green-soft);border-color:#bcd6c4;color:#245a44;font-weight:650}
+.seg3{display:flex;gap:8px}
+
+.amt{display:flex;align-items:baseline;gap:6px;padding:6px 0 14px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.amt span{font-size:26px;color:var(--sub);font-weight:300}
+.amt input{border:0;outline:0;background:transparent;font-size:40px;font-weight:700;width:100%;padding:0;letter-spacing:-.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:15px}
+.chip.on{background:var(--green-soft);border-color:#bcd6c4;color:#245a44;font-weight:650}
+.full{width:100%;height:50px;border-radius:14px;background:var(--green);color:#fff;font-weight:600;font-size:16.5px}
+.full.ghost{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:400}
+
+.sum{display:flex;gap:22px;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:6px}
+.sum div span{display:block;font-size:12.5px;color:var(--sub);margin-bottom:2px}
+.sum div b{font-size:22px;font-weight:650}
+.day-group{margin-top:18px}
+.day-group .dh{font-size:13px;color:var(--sub);margin-bottom:4px}
+.led-row{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid #f4f1e9}
+.led-row .c{font-size:13px;color:var(--sub);background:#f7f5ef;border-radius:6px;padding:1px 7px;flex:0 0 auto}
+.led-row .n{flex:1;font-size:15px;color:#5f594c;word-break:break-word}
+.led-row .a{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.led-row .a.inc{color:var(--green)}
+.catbar{margin-top:12px}
+.catbar .cl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;color:#5f594c}
+.catbar .cl b{font-weight:600;font-variant-numeric:tabular-nums}
+.catbar .track{height:6px;border-radius:3px;background:#f2efe7;overflow:hidden}
+.catbar .fill{height:100%;border-radius:3px;background:var(--green);opacity:.75}
+
+.idea{display:block;padding:14px 0;border-bottom:1px solid #f4f1e9}
+.idea .t{font-size:16px;word-break:break-word}
+.idea .ops{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.idea .ops button{font-size:13px;color:var(--green);border:1px solid #dfe8e1;background:var(--green-soft);border-radius:8px;padding:4px 9px}
+.idea .ops button.d{border-color:#eee6e0;background:#fbf7f4;color:#a99e8e}
+
+.stat-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f4f1e9;font-size:16px}
+.stat-row .k{color:#6b6558}
+.stat-row .v{font-weight:600;font-variant-numeric:tabular-nums}
+.cat-edit{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.cat-edit input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:0;background:#fcfbf8}
+.cat-edit input:focus{border-color:var(--green);background:#fff}
+.cat-edit .x{font-size:20px}
+
+.toast{
+  position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(8px);
+  background:rgba(29,28,25,.9);color:#fff;font-size:14.5px;padding:9px 18px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:.2s;z-index:60;white-space:nowrap;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="hd-date" id="hdDate"></div>
+    <div class="hd-stat" id="hdStat"></div>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<div class="bar">
+  <button data-act="openMoney">记一笔</button>
+  <button data-act="openIdea">记个念头</button>
+  <button class="primary" id="btnClose" data-act="openClose">结今天</button>
+</div>
+
+<div class="mask" id="mask" data-act="closeSheet"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 小工具 ================= */
+const pad = n => (n<10?'0':'')+n;
+const fmt = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr = () => fmt(new Date());
+const parseD = s => { const a=s.split('-'); return new Date(+a[0], +a[1]-1, +a[2]); };
+const addD = (s,n) => { const d=parseD(s); d.setDate(d.getDate()+n); return fmt(d); };
+const WD = '日一二三四五六';
+const md  = s => { const d=parseD(s); return (d.getMonth()+1)+'月'+d.getDate()+'日'; };
+const mdw = s => { const d=parseD(s); return (d.getMonth()+1)+'月'+d.getDate()+'日 周'+WD[d.getDay()]; };
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yuan = n => { const v=Math.round(n*100)/100; return v.toLocaleString('zh-CN',{maximumFractionDigits:2}); };
+const $ = id => document.getElementById(id);
+
+/* ================= 数据 ================= */
+const KEY='rijie.v1';
+const DEMO = /[?&]demo/.test(location.search);
+let T = todayStr();
+let S = load();
+
+function fresh(){
+  return { v:1, tasks:[], money:[], ideas:[], days:{}, cats:['吃饭','交通','日用','娱乐','其他'],
+           start:T, weekNote:{}, lastBackup:'' };
+}
+function migrate(o){
+  const s = Object.assign(fresh(), o||{});
+  s.tasks=s.tasks||[]; s.money=s.money||[]; s.ideas=s.ideas||[]; s.days=s.days||{};
+  s.cats=(s.cats&&s.cats.length)?s.cats:fresh().cats;
+  s.weekNote=s.weekNote||{};
+  return s;
+}
+function load(){
+  if(DEMO) return seed();
+  try{ const raw=localStorage.getItem(KEY); if(raw) return migrate(JSON.parse(raw)); }catch(e){}
+  return fresh();
+}
+function save(){ if(DEMO) return; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+function seed(){
+  const d0=todayStr();
+  const s=migrate({start:addD(d0,-6), seen:1});
+  for(let i=6;i>=1;i--){
+    const d=addD(d0,-i);
+    s.tasks.push({id:uid(),d:d,t:'把方案写完',done:i%3?1:0,main:1});
+    s.days[d]={verdict:(i%3===0?'part':'yes'),gap:'本来想上午写完，结果先处理了邮件，拖到下午才动。',closedAt:1};
+    if(i>=4) s.tasks.push({id:uid(),d:d,t:'买菜',done:1,main:0});
+  }
+  s.tasks.push({id:uid(),d:d0,t:'把方案的第二版发给老王',done:0,main:1});
+  s.tasks.push({id:uid(),d:d0,t:'回个电话给房东',done:1,main:0});
+  s.tasks.push({id:uid(),d:d0,t:'买根充电线',done:0,main:0});
+  s.money.push({id:uid(),d:d0,amt:25,cat:'吃饭',kind:'out',note:''});
+  s.money.push({id:uid(),d:addD(d0,-1),amt:32,cat:'吃饭',kind:'out',note:'午饭'});
+  s.money.push({id:uid(),d:addD(d0,-1),amt:12,cat:'交通',kind:'out',note:''});
+  s.money.push({id:uid(),d:addD(d0,-2),amt:168,cat:'娱乐',kind:'out',note:'电影'});
+  s.money.push({id:uid(),d:addD(d0,-3),amt:8600,cat:'其他',kind:'in',note:'工资'});
+  s.ideas.push({id:uid(),t:'想做一个只给自己用的记账小工具',ts:Date.now(),status:'in'});
+  s.ideas.push({id:uid(),t:'周末去爬一次山',ts:Date.now(),status:'in'});
+  return s;
+}
+
+/* ================= 首页 ================= */
+let draft = { side:'', main:'' };
+
+function taskOf(d, main){ return S.tasks.find(t=>t.d===d && !!t.main===!!main); }
+function sideTasks(){ return S.tasks.filter(t=>t.d===T && !t.main); }
+function inbox(){ return S.ideas.filter(i=>i.status==='in'); }
+
+function render(focusId){
+  T = todayStr();
+  $('hdDate').textContent = mdw(T);
+  const closed = !!S.days[T];
+  $('hdStat').textContent = closed ? '今天结了' : '今天还没结';
+  $('hdStat').className = 'hd-stat'+(closed?' ok':'');
+  $('main').innerHTML = mainHTML();
+  $('btnClose').textContent = closed ? '今天结了' : '结今天';
+  if(focusId){
+    const e=$(focusId);
+    if(e){ e.focus(); try{ e.setSelectionRange(e.value.length,e.value.length); }catch(_){} }
+  }
+}
+
+function mainHTML(){
+  let h='';
+
+  /* 昨天没结 */
+  const y = addD(T,-1);
+  if(S.start <= y && !S.days[y]){
+    h += '<div class="card soft">'
+      + '<div class="kicker">还差一步</div>'
+      + '<div style="font-size:19px;font-weight:600">昨天（'+md(y)+'）没结</div>'
+      + '<div class="muted" style="margin-top:4px">补一下一分钟，也可以算了。</div>'
+      + '<div class="row2"><button class="btn" data-act="fixYesterday" data-d="'+y+'">现在补</button>'
+      + '<button class="btn ghost" data-act="dropYesterday" data-d="'+y+'">算了</button></div>'
+      + '</div>';
+  }
+
+  /* 今天那件事 */
+  const m = taskOf(T, true);
+  if(m){
+    h += '<div class="card">'
+      + '<div class="kicker">今天，非做不可的一件</div>'
+      + '<div class="hero-row">'
+      +   '<button class="cb '+(m.done?'on':'')+'" data-act="toggle" data-id="'+m.id+'"></button>'
+      +   '<div class="hero-txt '+(m.done?'done':'')+'">'+esc(m.t)+'</div>'
+      + '</div>'
+      + '<button class="mini" data-act="editMain" data-id="'+m.id+'">改一下</button>'
+      + '</div>';
+  } else {
+    h += '<div class="card">'
+      + '<div class="kicker">今天，非做不可的一件</div>'
+      + '<div class="muted" style="margin:2px 0 6px">就写一件。</div>'
+      + '<input class="line-input" id="mainInput" placeholder="比如：把方案第二版发出去" enterkeyhint="done" value="'+esc(draft.main)+'">'
+      + '<button class="btn primary mt10" data-act="saveMain">就这件</button>'
+      + '</div>';
+  }
+
+  /* 顺手做的 */
+  const ss = sideTasks();
+  h += '<div class="card"><div class="kicker">顺手想做的</div>';
+  if(ss.length){
+    h += ss.map(t =>
+      '<div class="row">'
+      + '<button class="cb sm '+(t.done?'on':'')+'" data-act="toggle" data-id="'+t.id+'"></button>'
+      + '<div class="row-txt '+(t.done?'done':'')+'">'+esc(t.t)+'</div>'
+      + '<button class="x" data-act="delTask" data-id="'+t.id+'">×</button>'
+      + '</div>').join('');
+  } else {
+    h += '<div class="muted">想加就加，不想加也行。</div>';
+  }
+  h += '<input class="line-input mt10" id="sideInput" placeholder="+ 再加一件" enterkeyhint="done" value="'+esc(draft.side)+'">';
+  h += '</div>';
+
+  /* 今天花了多少 */
+  const tm = S.money.filter(x=>x.d===T);
+  if(tm.length){
+    const out = tm.filter(x=>x.kind==='out').reduce((a,b)=>a+b.amt,0);
+    const inc = tm.filter(x=>x.kind==='in').reduce((a,b)=>a+b.amt,0);
+    let line = '今天花掉 ¥'+yuan(out);
+    if(inc>0) line += ' · 进来 ¥'+yuan(inc);
+    h += '<button class="linkrow" data-act="openLedger">'+line+' ›</button>';
+  }
+
+  /* 念头 */
+  const ib = inbox();
+  if(ib.length){
+    h += '<button class="linkrow" data-act="openIdeas">有 '+ib.length+' 个念头还没处理 ›</button>';
+  }
+
+  h += '<div class="foot">'
+     + '<button class="linkrow" data-act="openLedger">账本</button>'
+     + '<button class="linkrow" data-act="openStats">这七天</button>'
+     + '<button class="linkrow" data-act="openSet">设置</button>'
+     + '</div>';
+  return h;
+}
+
+/* ================= 弹层 ================= */
+function openSheet(html){
+  const s=$('sheet');
+  s.innerHTML = html;
+  s.scrollTop = 0;
+  s.classList.add('on');
+  $('mask').classList.add('on');
+  document.body.style.overflow='hidden';
+}
+function closeSheet(){
+  $('sheet').classList.remove('on');
+  $('mask').classList.remove('on');
+  document.body.style.overflow='';
+}
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1600);
+}
+
+/* ---------- 记一笔 ---------- */
+let M = null;
+function openMoney(){
+  M = { kind:'out', cat:S.cats[0], amt:'', note:'' };
+  openSheet(
+    '<div class="sheet-head"><div class="sheet-title">记一笔</div><button class="x" data-act="closeSheet">×</button></div>'
+    + '<div class="seg" id="kindSeg">'
+    +   '<button data-act="mKind" data-k="out" class="on">支出</button>'
+    +   '<button data-act="mKind" data-k="in">收入</button>'
+    + '</div>'
+    + '<div class="amt"><span>¥</span><input id="amtIn" inputmode="decimal" placeholder="0" autocomplete="off"></div>'
+    + '<div class="chips" id="catChips">'+S.cats.map((c,i)=>'<button class="chip'+(i===0?' on':'')+'" data-act="mCat" data-c="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'
+    + '<input class="line-input" id="noteIn" placeholder="备注（可不填）" style="margin-bottom:22px">'
+    + '<button class="full" data-act="saveMoney">存下</button>'
+  );
+  setTimeout(()=>{ const a=$('amtIn'); if(a) a.focus(); }, 260);
+}
+
+function openIdea(){
+  openSheet(
+    '<div class="sheet-head"><div class="sheet-title">记个念头</div><button class="x" data-act="closeSheet">×</button></div>'
+    + '<textarea id="ideaIn" rows="3" placeholder="一句话就行，不用想怎么归类。"></textarea>'
+    + '<div class="sheet-foot"><button class="full" data-act="saveIdea">存下</button></div>'
+  );
+  setTimeout(()=>{ const a=$('ideaIn'); if(a) a.focus(); }, 260);
+}
+
+/* ---------- 日结 ---------- */
+let verdictSel = null;
+
+function openClose(d){
+  d = d || T;
+  const rec = S.days[d];
+  if(rec){ showClosed(d, rec); return; }
+  const isToday = d===T;
+  const m = taskOf(d, true);
+  verdictSel = null;
+
+  let h = '<div class="sheet-head"><div class="sheet-title">'+(isToday?'结今天':'补结 '+md(d))+'</div>'
+        + '<button class="x" data-act="closeSheet">×</button></div>';
+
+  if(m){
+    h += '<div class="step"><div class="q">① 那件事，做到了吗？</div>'
+      +  '<div class="seg3" id="verdictSeg">'
+      +  '<button data-act="vSel" data-v="yes">做到了</button>'
+      +  '<button data-act="vSel" data-v="part">做了一半</button>'
+      +  '<button data-act="vSel" data-v="no">没做</button>'
+      +  '</div><div class="tip">'+esc(m.t)+'</div></div>';
+  }
+
+  h += '<div class="step"><div class="q">② '+ (m?'今天哪里跟早上想的不一样？':'今天过得怎么样？') +'</div>'
+     + '<textarea id="gapIn" rows="4" placeholder="比如：本来要写报告，结果先刷了两小时手机。为什么？"></textarea>'
+     + '<div class="tip">写具体点。只写“还行”，对自己没用。</div></div>';
+
+  if(isToday){
+    const tom = taskOf(addD(T,1), true);
+    h += '<div class="step"><div class="q">③ 明天，非做不可的一件？</div>'
+       + '<input class="line-input" id="tomorrowIn" placeholder="明天最想推进的一件事" value="'+esc(tom?tom.t:'')+'">'
+       + '<div class="tip">可以不填。不填就明天早上再写。</div></div>';
+  }
+
+  h += '<div class="sheet-foot">'
+     + '<button class="btn ghost" data-act="skipClose" data-d="'+d+'">今天先这样</button>'
+     + '<button class="btn primary" data-act="saveClose" data-d="'+d+'">结了</button>'
+     + '</div>';
+  openSheet(h);
+}
+
+function showClosed(d, rec){
+  if(rec.skipped && !rec.verdict && !rec.gap){
+    openSheet('<div class="sheet-head"><div class="sheet-title">'+md(d)+'</div>'
+      + '<button class="x" data-act="closeSheet">×</button></div>'
+      + '<div class="muted" style="padding:8px 0 4px">这天当时你选择了“先这样”。</div>'
+      + '<div class="sheet-foot"><button class="btn primary" data-act="reopenDay" data-d="'+d+'">现在补结</button></div>');
+    return;
+  }
+  const V = { yes:'做到了', part:'做了一半', no:'没做' };
+  let h = '<div class="sheet-head"><div class="sheet-title">'+md(d)+' 已经结了</div>'
+        + '<button class="x" data-act="closeSheet">×</button></div>';
+  if(rec.verdict) h += '<div class="stat-row"><div class="k">那件事</div><div class="v">'+V[rec.verdict]+'</div></div>';
+  if(rec.gap) h += '<div style="padding:14px 0;color:#4a453b;white-space:pre-wrap">'+esc(rec.gap)+'</div>';
+  if(rec.add) h += '<div style="padding:0 0 14px;color:#6b6558;white-space:pre-wrap;font-size:15px">补：'+esc(rec.add)+'</div>';
+  h += '<div class="step" style="margin-top:16px"><div class="q">再补一句？</div>'
+     + '<textarea id="addIn" rows="2" placeholder="白天想到的，可以补在这里。判定不能改。"></textarea></div>'
+     + '<button class="full" data-act="addLine" data-d="'+d+'">补上</button>';
+  openSheet(h);
+}
+
+/* ---------- 账本 ---------- */
+let ledgerM = null;
+
+function openLedger(){
+  if(!ledgerM) ledgerM = T.slice(0,7);
+  openSheet(ledgerHTML());
+}
+function ledgerHTML(){
+  const m = ledgerM;
+  const list = S.money.filter(x=>x.d.slice(0,7)===m).sort((a,b)=> a.d<b.d?1:-1);
+  const out = list.filter(x=>x.kind==='out').reduce((a,b)=>a+b.amt,0);
+  const inc = list.filter(x=>x.kind==='in').reduce((a,b)=>a+b.amt,0);
+
+  const byCat = {};
+  list.filter(x=>x.kind==='out').forEach(x=>{ byCat[x.cat]=(byCat[x.cat]||0)+x.amt; });
+  const cats = Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]);
+  const maxc = Math.max(1, ...cats.map(c=>byCat[c]));
+
+  const groups = {};
+  list.forEach(x=>{ (groups[x.d]=groups[x.d]||[]).push(x); });
+
+  let h = '<div class="sheet-head"><div class="sheet-title">账本</div><button class="x" data-act="closeSheet">×</button></div>'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">'
+    + '<button class="linkrow" data-act="ledPrev" style="width:auto">‹ 上个月</button>'
+    + '<div style="font-size:15px;color:var(--sub)">'+m.slice(0,4)+'年'+Number(m.slice(5,7))+'月</div>'
+    + '<button class="linkrow" data-act="ledNext" style="width:auto">下个月 ›</button>'
+    + '</div>'
+    + '<div class="sum"><div><span>支出</span><b>¥'+yuan(out)+'</b></div>'
+    + '<div><span>收入</span><b style="color:var(--green)">¥'+yuan(inc)+'</b></div>'
+    + '<div><span>差</span><b>¥'+yuan(inc-out)+'</b></div></div>';
+
+  if(!list.length){
+    h += '<div class="muted" style="padding:24px 0;text-align:center">这个月还没有记。</div>';
+  }
+
+  if(cats.length){
+    h += '<div style="margin-top:16px">';
+    cats.forEach(c=>{
+      const w = Math.round(byCat[c]/maxc*100);
+      h += '<div class="catbar"><div class="cl"><span>'+esc(c)+'</span><b>¥'+yuan(byCat[c])+'</b></div>'
+         + '<div class="track"><div class="fill" style="width:'+w+'%"></div></div></div>';
+    });
+    h += '</div>';
+  }
+
+  Object.keys(groups).sort().reverse().forEach(d=>{
+    h += '<div class="day-group"><div class="dh">'+md(d)+' 周'+WD[parseD(d).getDay()]+'</div>';
+    groups[d].forEach(x=>{
+      h += '<div class="led-row">'
+        +  '<span class="c">'+esc(x.cat)+'</span>'
+        +  '<span class="n">'+esc(x.note||'')+'</span>'
+        +  '<span class="a '+(x.kind==='in'?'inc':'')+'">'+(x.kind==='in'?'+':'−')+yuan(x.amt)+'</span>'
+        +  '<button class="x" data-act="delMoney" data-id="'+x.id+'" style="font-size:18px">×</button>'
+        + '</div>';
+    });
+    h += '</div>';
+  });
+
+  h += '<div class="sheet-foot"><button class="btn primary" data-act="openMoney">再记一笔</button></div>';
+  return h;
+}
+
+/* ---------- 念头 ---------- */
+function openIdeaList(){
+  const ib = inbox();
+  let h = '<div class="sheet-head"><div class="sheet-title">念头</div><button class="x" data-act="closeSheet">×</button></div>';
+  if(!ib.length){
+    h += '<div class="muted" style="padding:20px 0">清空了。脑子里冒出来的东西，不处理就会一直占地方。</div>';
+  } else {
+    h += '<div class="muted" style="margin-bottom:6px">挑一个：变成今天的事、明天的事，或者干脆丢掉。</div>';
+    ib.forEach(i=>{
+      h += '<div class="idea"><div class="t">'+esc(i.t)+'</div>'
+        + '<div class="ops">'
+        + '<button data-act="ideaGo" data-id="'+i.id+'" data-w="0">→ 今天</button>'
+        + '<button data-act="ideaGo" data-id="'+i.id+'" data-w="1">→ 明天</button>'
+        + '<button class="d" data-act="ideaDrop" data-id="'+i.id+'">丢了</button>'
+        + '</div></div>';
+    });
+  }
+  h += '<div class="sheet-foot"><button class="btn primary" data-act="openIdea">再记一个</button></div>';
+  openSheet(h);
+}
+
+/* ---------- 这七天 ---------- */
+function weekStart(){ const d=parseD(T); const w=d.getDay()||7; d.setDate(d.getDate()-w+1); return fmt(d); }
+
+function openStats(){
+  const days = []; for(let i=6;i>=0;i--) days.push(addD(T,-i));
+  const settled = days.filter(d=>S.days[d] && !S.days[d].skipped).length;
+
+  let yes=0, part=0, no=0;
+  days.forEach(d=>{ const r=S.days[d]; if(r && !r.skipped && r.verdict){
+    if(r.verdict==='yes') yes++; else if(r.verdict==='part') part++; else no++;
+  }});
+
+  const mm = S.money.filter(x=>days.indexOf(x.d)>=0);
+  const out = mm.filter(x=>x.kind==='out').reduce((a,b)=>a+b.amt,0);
+  const inc = mm.filter(x=>x.kind==='in').reduce((a,b)=>a+b.amt,0);
+  const byCat={}; mm.filter(x=>x.kind==='out').forEach(x=>{ byCat[x.cat]=(byCat[x.cat]||0)+x.amt; });
+  const top = Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a])[0];
+
+  const wk = weekStart();
+  const note = S.weekNote[wk]||'';
+
+  let h = '<div class="sheet-head"><div class="sheet-title">最近七天</div><button class="x" data-act="closeSheet">×</button></div>'
+    + '<div class="stat-row"><div class="k">结了几天</div><div class="v">'+settled+' / 7</div></div>'
+    + '<div class="stat-row"><div class="k">那件事：做到</div><div class="v">'+yes+' 次</div></div>'
+    + (part?'<div class="stat-row"><div class="k">做了一半</div><div class="v">'+part+' 次</div></div>':'')
+    + (no?'<div class="stat-row"><div class="k">没做</div><div class="v">'+no+' 次</div></div>':'')
+    + '<div class="stat-row"><div class="k">花掉</div><div class="v">¥'+yuan(out)+'</div></div>'
+    + (inc?'<div class="stat-row"><div class="k">进来</div><div class="v">¥'+yuan(inc)+'</div></div>':'')
+    + (top?'<div class="stat-row"><div class="k">最大一头</div><div class="v">'+esc(top)+' ¥'+yuan(byCat[top])+'</div></div>':'')
+    + '<div class="stat-row"><div class="k">没处理的念头</div><div class="v">'+inbox().length+' 个</div></div>'
+    + '<div class="step" style="margin-top:22px"><div class="q">这周，你只想改哪一件事？</div>'
+    + '<textarea id="wnIn" rows="2" placeholder="只写一件。写三件，一件也改不了。">'+esc(note)+'</textarea></div>'
+    + '<button class="full" data-act="saveWeek" data-k="'+wk+'">记住</button>';
+  openSheet(h);
+}
+
+/* ---------- 设置 ---------- */
+function openSet(){
+  let h = '<div class="sheet-head"><div class="sheet-title">设置</div><button class="x" data-act="closeSheet">×</button></div>';
+
+  h += '<div class="q" style="margin-bottom:10px">分类</div>';
+  S.cats.forEach((c,i)=>{
+    h += '<div class="cat-edit"><input class="cat-in" data-i="'+i+'" data-old="'+esc(c)+'" value="'+esc(c)+'">'
+      + '<button class="x" data-act="delCat" data-i="'+i+'">×</button></div>';
+  });
+  h += '<div class="cat-edit"><input id="catNew" placeholder="再加一个分类，比如：房租"></div>'
+    + '<div class="muted" style="margin:-2px 0 22px">改完点一下就生效。分类由你定，没有对错。</div>';
+
+  h += '<div class="q" style="margin-bottom:10px">数据</div>'
+    + '<button class="full" data-act="copyAll" style="margin-bottom:10px">复制全部数据</button>'
+    + '<button class="full ghost" data-act="exportFile" style="margin-bottom:10px">存成文件</button>'
+    + '<button class="full ghost" data-act="importFile">从文件恢复</button>'
+    + '<div class="muted" style="margin-top:10px">数据只在你这台手机上。'+(S.lastBackup?'上次备份：'+md(S.lastBackup):'还没备份过')+'。'
+    + '建议每个星期天点一次“复制全部数据”，粘到备忘录里存着。</div>';
+
+  h += '<div class="q" style="margin:24px 0 8px">关于</div>'
+    + '<div class="muted">日结 v1.0 · 记录开始于 '+md(S.start)+'。共 '+S.tasks.length+' 件事、'
+    + S.money.length+' 笔账、'+S.ideas.length+' 个念头。</div>';
+  openSheet(h);
+}
+
+/* ================= 操作 ================= */
+const ACT = {
+
+  closeSheet(){ closeSheet(); },
+
+  openMoney(){ openMoney(); },
+  openIdea(){ openIdea(); },
+  openLedger(){ openLedger(); },
+  openStats(){ openStats(); },
+  openSet(){ openSet(); },
+
+  /* 昨天 */
+  fixYesterday(d, el){ closeSheet(); setTimeout(()=>openClose(el.dataset.d), 180); },
+  dropYesterday(d, el){
+    S.days[el.dataset.d] = { skipped:true, closedAt:Date.now() };
+    save(); render(); toast('记下了');
+  },
+
+  /* 今天那件事 */
+  toggle(d, el){
+    const t = S.tasks.find(x=>x.id===el.dataset.id);
+    if(!t) return;
+    t.done = t.done?0:1; save(); render();
+  },
+  saveMain(){
+    const v = (draft.main||'').trim();
+    if(!v){ return; }
+    S.tasks.push({ id:uid(), d:T, t:v, done:0, main:1 });
+    draft.main=''; save(); render();
+  },
+  editMain(d, el){
+    const t = S.tasks.find(x=>x.id===el.dataset.id); if(!t) return;
+    openSheet('<div class="sheet-head"><div class="sheet-title">改一下</div><button class="x" data-act="closeSheet">×</button></div>'
+      + '<input class="line-input" id="emIn" value="'+esc(t.t)+'">'
+      + '<div class="sheet-foot"><button class="btn ghost" data-act="delTask" data-id="'+t.id+'">删掉</button>'
+      + '<button class="btn primary" data-act="saveEditMain" data-id="'+t.id+'">好</button></div>');
+    setTimeout(()=>{ const e=$('emIn'); if(e) e.focus(); },260);
+  },
+  saveEditMain(d, el){
+    const t = S.tasks.find(x=>x.id===el.dataset.id);
+    const v = ($('emIn').value||'').trim();
+    if(t && v) t.t = v;
+    closeSheet(); save(); render();
+  },
+  delTask(d, el){
+    S.tasks = S.tasks.filter(x=>x.id!==el.dataset.id);
+    closeSheet(); save(); render();
+  },
+
+  /* 记账 */
+  mKind(d, el){
+    M.kind = el.dataset.k;
+    document.querySelectorAll('#kindSeg button').forEach(b=>b.classList.toggle('on', b.dataset.k===M.kind));
+  },
+  mCat(d, el){
+    M.cat = el.dataset.c;
+    document.querySelectorAll('#catChips .chip').forEach(b=>b.classList.toggle('on', b.dataset.c===M.cat));
+  },
+  saveMoney(){
+    const v = parseFloat(($('amtIn').value||'').replace(/[^\d.]/g,''));
+    if(!v || v<=0){ toast('先写个金额'); return; }
+    S.money.push({ id:uid(), d:T, amt:v, cat:M.cat, kind:M.kind, note:($('noteIn').value||'').trim() });
+    save(); closeSheet(); render(); toast('记下了');
+  },
+  delMoney(d, el){
+    if(!confirm('这笔记账删掉？')) return;
+    S.money = S.money.filter(x=>x.id!==el.dataset.id);
+    save(); openSheet(ledgerHTML()); render();
+  },
+  ledPrev(){ ledgerM = shiftMonth(ledgerM,-1); openSheet(ledgerHTML()); },
+  ledNext(){ ledgerM = shiftMonth(ledgerM,1); openSheet(ledgerHTML()); },
+
+  /* 念头 */
+  saveIdea(){
+    const v = ($('ideaIn').value||'').trim();
+    if(!v) return;
+    S.ideas.push({ id:uid(), t:v, ts:Date.now(), status:'in' });
+    save(); closeSheet(); render(); toast('收着了');
+  },
+  openIdeas(){ openIdeaList(); },
+  ideaGo(d, el){
+    const i = S.ideas.find(x=>x.id===el.dataset.id); if(!i) return;
+    const target = el.dataset.w==='1' ? addD(T,1) : T;
+    const hasMain = taskOf(target,true);
+    S.tasks.push({ id:uid(), d:target, t:i.t, done:0, main: hasMain?0:1 });
+    i.status='done';
+    save(); openIdeaList(); render(); toast(el.dataset.w==='1'?'放到明天':'放到今天');
+  },
+  ideaDrop(d, el){
+    const i = S.ideas.find(x=>x.id===el.dataset.id); if(!i) return;
+    i.status='drop'; save(); openIdeaList(); render(); toast('丢了');
+  },
+
+  /* 日结 */
+  openClose(d, el){ openClose(el.dataset.d || T); },
+  vSel(d, el){
+    verdictSel = el.dataset.v;
+    document.querySelectorAll('#verdictSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v===verdictSel));
+  },
+  saveClose(d, el){
+    const date = el.dataset.d;
+    const hasMain = !!taskOf(date, true);
+    if(hasMain && !verdictSel){ toast('先选一下做到没有'); return; }
+    const rec = { verdict: verdictSel||null, gap:($('gapIn').value||'').trim(), closedAt:Date.now() };
+    S.days[date] = rec;
+
+    const ti = $('tomorrowIn');
+    if(ti){
+      const v = (ti.value||'').trim();
+      const tTarget = addD(date,1);
+      const exist = taskOf(tTarget,true);
+      if(v && exist){ exist.t = v; }
+      else if(v){ S.tasks.push({ id:uid(), d:tTarget, t:v, done:0, main:1 }); }
+    }
+    verdictSel = null;
+    save(); closeSheet(); render(); toast('今天结了');
+  },
+  skipClose(d, el){
+    S.days[el.dataset.d] = { skipped:true, closedAt:Date.now() };
+    verdictSel = null;
+    save(); closeSheet(); render(); toast('记下了，明天再说');
+  },
+  addLine(d, el){
+    const rec = S.days[el.dataset.d]; if(!rec) return;
+    const v = ($('addIn').value||'').trim();
+    if(v) rec.add = (rec.add? rec.add+'\n':'') + v;
+    save(); closeSheet(); render(); toast('补上了');
+  },
+  reopenDay(d, el){
+    const date = el.dataset.d;
+    delete S.days[date];
+    save(); render();
+    setTimeout(()=>openClose(date), 160);
+  },
+
+  /* 这七天 */
+  saveWeek(d, el){
+    const k = el.dataset.k;
+    S.weekNote[k] = ($('wnIn').value||'').trim();
+    save(); toast('记住了');
+  },
+
+  /* 设置 */
+  delCat(d, el){
+    if(S.cats.length<=1){ toast('至少留一个'); return; }
+    S.cats.splice(+el.dataset.i,1);
+    save(); openSet();
+  },
+  copyAll(){
+    const data = JSON.stringify(S);
+    S.lastBackup = T; save();
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(data).then(
+        ()=>{ toast('复制好了，去粘到备忘录里'); closeSheet(); },
+        ()=>{ fallbackCopy(data); }
+      );
+    } else fallbackCopy(data);
+  },
+  exportFile(){
+    try{
+      const blob = new Blob([JSON.stringify(S)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '日结备份-'+T+'.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+      S.lastBackup = T; save(); toast('存下了');
+    }catch(e){ toast('这台手机不支持下载，用“复制全部数据”'); }
+  },
+  importFile(){
+    const inp = document.createElement('input');
+    inp.type='file'; inp.accept='.json,application/json';
+    inp.onchange = ()=>{
+      const f = inp.files[0]; if(!f) return;
+      const r = new FileReader();
+      r.onload = ()=>{
+        try{
+          const o = JSON.parse(r.result);
+          if(!o || !o.tasks) throw 0;
+          if(!confirm('这会盖掉手机上现在的全部数据，确定吗？')) return;
+          S = migrate(o); save(); closeSheet(); render(); toast('回来了');
+        }catch(e){ alert('这个文件读不出来，可能选错了。'); }
+      };
+      r.readAsText(f);
+    };
+    inp.click();
+  }
+};
+
+function fallbackCopy(data){
+  openSheet('<div class="sheet-head"><div class="sheet-title">全选，复制</div><button class="x" data-act="closeSheet">×</button></div>'
+    + '<div class="muted" style="margin-bottom:8px">长按下面这段文字，全选，复制，粘到备忘录。</div>'
+    + '<textarea rows="10" id="cp">'+esc(data)+'</textarea>');
+  setTimeout(()=>{ const e=$('cp'); if(e){ e.focus(); e.select(); } }, 260);
+}
+
+function shiftMonth(m,n){
+  const y = +m.slice(0,4), mo = +m.slice(5,7);
+  const d = new Date(y, mo-1+n, 1);
+  return d.getFullYear()+'-'+pad(d.getMonth()+1);
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click', function(e){
+  const b = e.target.closest('[data-act]');
+  if(!b) return;
+  const fn = ACT[b.dataset.act];
+  if(fn){ fn(b.dataset, b); }
+});
+
+document.addEventListener('input', function(e){
+  if(e.target.id==='sideInput') draft.side = e.target.value;
+  if(e.target.id==='mainInput') draft.main = e.target.value;
+  if(e.target.classList.contains('cat-in')){
+    const i = +e.target.dataset.i;
+    S.cats[i] = e.target.value;
+    save();
+  }
+});
+
+document.addEventListener('change', function(e){
+  const el = e.target;
+  if(!el.classList || !el.classList.contains('cat-in')) return;
+  const old = el.dataset.old || '';
+  const nv = (el.value||'').trim();
+  if(!nv) return;
+  if(nv !== old){
+    S.cats[+el.dataset.i] = nv;
+    S.money.forEach(m => { if(m.cat === old) m.cat = nv; });
+    el.dataset.old = nv;
+    save();
+  }
+});
+
+document.addEventListener('keydown', function(e){
+  if(e.key!=='Enter') return;
+  const id = e.target.id;
+  if(id==='sideInput'){
+    e.preventDefault();
+    const v = (e.target.value||'').trim();
+    if(v){ S.tasks.push({ id:uid(), d:T, t:v, done:0, main:0 }); draft.side=''; save(); render('sideInput'); }
+  } else if(id==='mainInput'){
+    e.preventDefault(); ACT.saveMain();
+  } else if(id==='catNew'){
+    e.preventDefault();
+    const v = (e.target.value||'').trim();
+    if(v){ S.cats.push(v); save(); openSet(); }
+  } else if(id==='amtIn'){
+    e.preventDefault(); ACT.saveMoney();
+  }
+}, true);
+
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden && todayStr()!==T) render();
+});
+
+/* ================= 启动 ================= */
+render();
+
+if(!DEMO && !localStorage.getItem(KEY+'.welcome')){
+  try{ localStorage.setItem(KEY+'.welcome','1'); }catch(e){}
+  openSheet(
+    '<div class="sheet-head"><div class="sheet-title">这是本账，不是打卡器</div><button class="x" data-act="closeSheet">×</button></div>'
+    + '<div style="color:#4a453b;line-height:1.85">'
+    + '<p style="margin:0 0 14px">早上写一句：今天非做不可的一件事。</p>'
+    + '<p style="margin:0 0 14px">白天随手记钱、记念头，三秒完事。</p>'
+    + '<p style="margin:0 0 14px">晚上坐下来，问自己三句话。写完，这一天就结了。</p>'
+    + '<p style="margin:0;color:#918b7d">它不催你，它只记着。哪天没结，它会一直挂着，但不会骂你。</p>'
+    + '</div>'
+    + '<div class="sheet-foot"><button class="full" data-act="closeSheet">开始</button></div>'
+  );
+}
+
+const OM = /[?&]open=(\w+)/.exec(location.search);
+if(OM){
+  const map = { close:()=>openClose(T), money:()=>openMoney(), ledger:()=>openLedger(),
+                stats:()=>openStats(), ideas:()=>openIdeaList(), set:()=>openSet() };
+  if(map[OM[1]]) setTimeout(map[OM[1]], 120);
+}
+
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+})();
+</script>
+</body>
+</html>
