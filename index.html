@@ -237,23 +237,48 @@ const $ = id => document.getElementById(id);
 /* ================= 数据 ================= */
 const KEY='rijie.v1';
 const DEMO = /[?&]demo/.test(location.search);
+const OUT_DEFAULT = ['吃饭','交通','购物','日用','房租','缴费','医疗','学习','娱乐','人情','旅行','其他'];
+const IN_DEFAULT  = ['工资','奖金','兼职','理财','红包','报销','退款','其他'];
 let T = todayStr();
 let S = load();
 
 function fresh(){
-  return { v:1, tasks:[], money:[], ideas:[], days:{}, cats:['吃饭','交通','日用','娱乐','其他'],
+  return { v:2, tasks:[], money:[], ideas:[], days:{},
+           outCats:OUT_DEFAULT.slice(), inCats:IN_DEFAULT.slice(),
            start:T, weekNote:{}, lastBackup:'' };
 }
 function migrate(o){
   const s = Object.assign(fresh(), o||{});
   s.tasks=s.tasks||[]; s.money=s.money||[]; s.ideas=s.ideas||[]; s.days=s.days||{};
-  s.cats=(s.cats&&s.cats.length)?s.cats:fresh().cats;
   s.weekNote=s.weekNote||{};
+
+  /* 旧版只有一套分类 cats：支出保留旧的、补全默认；收入换成独立的一套；
+     旧的收入记录如果分类对不上，统一归到「其他」。 */
+  if(o && o.cats && !o.outCats){
+    const old = (o.cats||[]).filter(c=>c && c!=='其他');
+    const out = OUT_DEFAULT.slice(0,-1);
+    old.forEach(c=>{ if(out.indexOf(c)<0) out.push(c); });
+    out.push('其他');
+    s.outCats = out;
+    s.inCats = IN_DEFAULT.slice();
+    s.money.forEach(m=>{ if(m.kind==='in' && s.inCats.indexOf(m.cat)<0) m.cat='其他'; });
+  }
+  delete s.cats;
+  if(!s.outCats || !s.outCats.length) s.outCats = OUT_DEFAULT.slice();
+  if(!s.inCats  || !s.inCats.length)  s.inCats  = IN_DEFAULT.slice();
+  s.v = 2;
   return s;
 }
 function load(){
   if(DEMO) return seed();
-  try{ const raw=localStorage.getItem(KEY); if(raw) return migrate(JSON.parse(raw)); }catch(e){}
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw){
+      const s = migrate(JSON.parse(raw));
+      try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){}
+      return s;
+    }
+  }catch(e){}
   return fresh();
 }
 function save(){ if(DEMO) return; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -274,7 +299,7 @@ function seed(){
   s.money.push({id:uid(),d:addD(d0,-1),amt:32,cat:'吃饭',kind:'out',note:'午饭'});
   s.money.push({id:uid(),d:addD(d0,-1),amt:12,cat:'交通',kind:'out',note:''});
   s.money.push({id:uid(),d:addD(d0,-2),amt:168,cat:'娱乐',kind:'out',note:'电影'});
-  s.money.push({id:uid(),d:addD(d0,-3),amt:8600,cat:'其他',kind:'in',note:'工资'});
+  s.money.push({id:uid(),d:addD(d0,-3),amt:8600,cat:'工资',kind:'in',note:''});
   s.ideas.push({id:uid(),t:'想做一个只给自己用的记账小工具',ts:Date.now(),status:'in'});
   s.ideas.push({id:uid(),t:'周末去爬一次山',ts:Date.now(),status:'in'});
   return s;
@@ -391,8 +416,14 @@ function toast(msg){
 
 /* ---------- 记一笔 ---------- */
 let M = null;
+function catsOf(kind){ return kind==='in' ? S.inCats : S.outCats; }
+function chipsHTML(){
+  return catsOf(M.kind).map(c =>
+    '<button class="chip'+(c===M.cat?' on':'')+'" data-act="mCat" data-c="'+esc(c)+'">'+esc(c)+'</button>'
+  ).join('');
+}
 function openMoney(){
-  M = { kind:'out', cat:S.cats[0], amt:'', note:'' };
+  M = { kind:'out', cat:S.outCats[0] || '其他', amt:'', note:'' };
   openSheet(
     '<div class="sheet-head"><div class="sheet-title">记一笔</div><button class="x" data-act="closeSheet">×</button></div>'
     + '<div class="seg" id="kindSeg">'
@@ -400,7 +431,7 @@ function openMoney(){
     +   '<button data-act="mKind" data-k="in">收入</button>'
     + '</div>'
     + '<div class="amt"><span>¥</span><input id="amtIn" inputmode="decimal" placeholder="0" autocomplete="off"></div>'
-    + '<div class="chips" id="catChips">'+S.cats.map((c,i)=>'<button class="chip'+(i===0?' on':'')+'" data-act="mCat" data-c="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'
+    + '<div class="chips" id="catChips">'+chipsHTML()+'</div>'
     + '<input class="line-input" id="noteIn" placeholder="备注（可不填）" style="margin-bottom:22px">'
     + '<button class="full" data-act="saveMoney">存下</button>'
   );
@@ -600,13 +631,21 @@ function openStats(){
 function openSet(){
   let h = '<div class="sheet-head"><div class="sheet-title">设置</div><button class="x" data-act="closeSheet">×</button></div>';
 
-  h += '<div class="q" style="margin-bottom:10px">分类</div>';
-  S.cats.forEach((c,i)=>{
-    h += '<div class="cat-edit"><input class="cat-in" data-i="'+i+'" data-old="'+esc(c)+'" value="'+esc(c)+'">'
-      + '<button class="x" data-act="delCat" data-i="'+i+'">×</button></div>';
+  h += '<div class="q" style="margin-bottom:10px">支出分类</div>';
+  S.outCats.forEach((c,i)=>{
+    h += '<div class="cat-edit"><input class="cat-in" data-k="out" data-i="'+i+'" data-old="'+esc(c)+'" value="'+esc(c)+'">'
+      + '<button class="x" data-act="delCat" data-k="out" data-i="'+i+'">×</button></div>';
   });
-  h += '<div class="cat-edit"><input id="catNew" placeholder="再加一个分类，比如：房租"></div>'
-    + '<div class="muted" style="margin:-2px 0 22px">改完点一下就生效。分类由你定，没有对错。</div>';
+  h += '<div class="cat-edit"><input class="cat-new" data-k="out" placeholder="再加一个支出分类，比如：运动"></div>'
+    + '<div class="muted" style="margin:-2px 0 22px">改名字会自动保存，只影响支出里同名的旧账。每个都能删，至少留一个。</div>';
+
+  h += '<div class="q" style="margin-bottom:10px">收入分类</div>';
+  S.inCats.forEach((c,i)=>{
+    h += '<div class="cat-edit"><input class="cat-in" data-k="in" data-i="'+i+'" data-old="'+esc(c)+'" value="'+esc(c)+'">'
+      + '<button class="x" data-act="delCat" data-k="in" data-i="'+i+'">×</button></div>';
+  });
+  h += '<div class="cat-edit"><input class="cat-new" data-k="in" placeholder="再加一个收入分类，比如：家里给的"></div>'
+    + '<div class="muted" style="margin:-2px 0 22px">收入和支出各管各的，互不影响。</div>';
 
   h += '<div class="q" style="margin-bottom:10px">数据</div>'
     + '<button class="full" data-act="copyAll" style="margin-bottom:10px">复制全部数据</button>'
@@ -680,6 +719,10 @@ const ACT = {
   mKind(d, el){
     M.kind = el.dataset.k;
     document.querySelectorAll('#kindSeg button').forEach(b=>b.classList.toggle('on', b.dataset.k===M.kind));
+    const list = catsOf(M.kind);
+    M.cat = list[0] || '';
+    const box = $('catChips');
+    if(box) box.innerHTML = chipsHTML();
   },
   mCat(d, el){
     M.cat = el.dataset.c;
@@ -771,8 +814,9 @@ const ACT = {
 
   /* 设置 */
   delCat(d, el){
-    if(S.cats.length<=1){ toast('至少留一个'); return; }
-    S.cats.splice(+el.dataset.i,1);
+    const list = catsOf(el.dataset.k);
+    if(list.length<=1){ toast('至少留一个'); return; }
+    list.splice(+el.dataset.i,1);
     save(); openSet();
   },
   copyAll(){
@@ -846,7 +890,7 @@ document.addEventListener('input', function(e){
   if(e.target.id==='mainInput') draft.main = e.target.value;
   if(e.target.classList.contains('cat-in')){
     const i = +e.target.dataset.i;
-    S.cats[i] = e.target.value;
+    catsOf(e.target.dataset.k)[i] = e.target.value;
     save();
   }
 });
@@ -858,8 +902,9 @@ document.addEventListener('change', function(e){
   const nv = (el.value||'').trim();
   if(!nv) return;
   if(nv !== old){
-    S.cats[+el.dataset.i] = nv;
-    S.money.forEach(m => { if(m.cat === old) m.cat = nv; });
+    const kind = el.dataset.k === 'in' ? 'in' : 'out';
+    catsOf(kind)[+el.dataset.i] = nv;
+    S.money.forEach(m => { if(m.kind === kind && m.cat === old) m.cat = nv; });
     el.dataset.old = nv;
     save();
   }
@@ -873,10 +918,11 @@ document.addEventListener('keydown', function(e){
     ACT.addSide();
   } else if(id==='mainInput'){
     e.preventDefault(); ACT.saveMain();
-  } else if(id==='catNew'){
+  } else if(e.target.classList && e.target.classList.contains('cat-new')){
     e.preventDefault();
+    const kind = e.target.dataset.k === 'in' ? 'in' : 'out';
     const v = (e.target.value||'').trim();
-    if(v){ S.cats.push(v); save(); openSet(); }
+    if(v){ catsOf(kind).push(v); save(); openSet(); }
   } else if(id==='amtIn'){
     e.preventDefault(); ACT.saveMoney();
   }
